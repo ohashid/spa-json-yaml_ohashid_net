@@ -1,0 +1,359 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: var(--fg);
+}
+button,
+select {
+  font-size: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: #eaeef2;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+a {
+  color: var(--accent);
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+}
+.app-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.app-head h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.tagline {
+  margin: 0;
+  color: var(--fg-muted);
+}
+.app-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.foot-links {
+  display: flex;
+  gap: 16px;
+}
+.ad {
+  margin: 12px 0;
+  min-height: 100px;
+  text-align: center;
+}
+.ad-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-align: left;
+}
+
+/* ---- 注記 ---- */
+.notes {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.note {
+  padding: 6px 10px;
+  border-left: 4px solid;
+  border-radius: 4px;
+}
+.note-icon {
+  display: inline-block;
+  vertical-align: -3px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.note-info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+}
+.note-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+.note-error {
+  background: var(--ng-bg);
+  border-color: var(--ng-border);
+}
+.note-muted {
+  color: var(--fg-muted);
+}
+
+.mono {
+  font-family: var(--mono);
+}
+.sub {
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.copy-btn.done {
+  color: var(--ok-fg);
+  border-color: var(--ok-border);
+}
+
+/* ---- 入力と出力の 2 列 ---- */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pane {
+  min-width: 0;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+.pane-head h2 {
+  margin: 0 8px 0 0;
+  font-size: 16px;
+}
+.spacer {
+  flex: 1;
+}
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 28px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+/* 出力の形式の切り替え */
+.seg {
+  display: inline-flex;
+}
+.seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  min-width: 4.5em;
+}
+.seg button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.seg button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.seg button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+textarea.code {
+  display: block;
+  width: 100%;
+  height: max(260px, calc(100vh - 400px));
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  tab-size: 4;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+}
+/* 入力欄の高さを、出力欄 (上に設定の行がある) とそろえる */
+.pane:first-child textarea.code {
+  height: calc(max(260px, calc(100vh - 400px)) + 34px);
+}
+textarea.output {
+  background: var(--bg-subtle);
+}
+.stale textarea.output {
+  opacity: 0.6;
+}
+.pane-foot {
+  display: flex;
+  gap: 16px;
+  margin-top: 2px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+/* ---- 状態 ---- */
+.status {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+.status-empty {
+  border-color: var(--border);
+  color: var(--fg-muted);
+}
+.status-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+.status-ok .status-title {
+  color: var(--ok-fg);
+}
+.status-ng {
+  background: var(--ng-bg);
+  border-color: var(--ng-border);
+}
+.status-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.status-title {
+  font-weight: 700;
+}
+.status-ng .status-title {
+  color: var(--ng-fg);
+}
+.status-msg {
+  margin: 6px 0 0;
+}
+.status-detail {
+  margin: 4px 0 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.snippet {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-x: auto;
+}
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-size: inherit;
+  cursor: pointer;
+}
+.link-btn:hover:not(:disabled) {
+  background: none;
+}
+.note-at {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+}
+.note-at li {
+  overflow-wrap: anywhere;
+}
+.note-at .link-btn {
+  margin-right: 8px;
+}
+.note-at .at-desc {
+  margin-left: 8px;
+  color: var(--fg-muted);
+}
+.radio-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+/* ファイルをドラッグしている間、画面全体に出す案内 */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 105, 218, 0.12);
+  border: 4px dashed var(--accent);
+  pointer-events: none;
+}
+.drop-overlay p {
+  margin: 0;
+  padding: 16px 28px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}

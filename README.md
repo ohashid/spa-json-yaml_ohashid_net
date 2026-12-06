@@ -1,0 +1,80 @@
+# JSON / YAML 整形・変換ツール (spa-json-yaml)
+
+JSON と YAML の整形・構文チェック・相互変換を、ブラウザだけで行う SPA。
+解析・変換はすべてブラウザ内で行い、入力した内容をサーバーへ送信・保存する処理はない。
+ただし、広告 (Google AdSense) のため Google のスクリプトを読み込む。
+
+## 機能
+
+| 機能 | 内容 |
+|---|---|
+| 整形 | JSON (インデント 2・4・タブ・1 行に圧縮)、YAML (インデント 2・4)。キーの並べ替え。YAML のコメント・アンカー・タグは残す |
+| 構文チェック | エラーの行・列・原因を日本語で表示し、入力欄のその位置へ移動できる。JSON の末尾のカンマ・コメント・単一引用符などは、原因を見分けて説明する |
+| 相互変換 | JSON → YAML、YAML → JSON。アンカー・マージキーの展開、複数ドキュメント、コメントの扱いなどを注記で示す |
+| インフラ向け | CloudFormation の短縮形 (`!Ref`・`!GetAtt`・`!Sub` など) を JSON の形式に変換。YAML 1.1 (Ansible など) と解釈が変わる値 (`yes`・`on`・`0755` など) を知らせ、JSON → YAML ではそうした文字列を引用符で囲む |
+| ファイル | 開く (ドラッグ & ドロップも可、UTF-8、10 MB まで)・ダウンロード・コピー |
+
+- 数値は元の書き方のまま出力する (大きな整数の桁落ちや、`1.0` → `1`、`0755` → `755` の書き換えをしない)。
+- 入力した内容は、localStorage にも URL にも入れない。localStorage に保存するのは、出力の設定 (`jsonyaml.options`) だけ。
+- 実行時の依存は react と [yaml](https://eemeli.org/yaml/) だけ。
+
+## 開発
+
+Node.js が必要。
+
+```bash
+npm install
+npm run dev        # 開発サーバー (http://localhost:5173)
+npm test           # ロジックのテスト (Vitest)
+npm run build      # 型チェックとビルド (dist/ に出力)
+npm run preview    # ビルド結果の確認 (http://localhost:4173)
+```
+
+## デプロイ
+
+インフラ (S3 + CloudFront) は `1-s3-spa.yml` で作る (既定値はこのツール用)。作成手順とキャッシュ設定の考え方は [how-to-deploy.md](how-to-deploy.md) を参照。
+(`1-s3-spa.yml` のコメントにある `README.md` は、`how-to-deploy.md` のことを指す。)
+
+```bash
+# スタックの作成 (初回だけ)
+aws cloudformation deploy --profile ohashid2-admin --region ap-northeast-1 \
+  --template-file 1-s3-spa.yml --stack-name spa-json-yaml-ohashid-net
+
+# ビルドとアップロード
+AWS_PROFILE=ohashid2-admin AWS_REGION=ap-northeast-1 STACK_NAME=spa-json-yaml-ohashid-net scripts/deploy.sh
+```
+
+| オプション | 内容 |
+|---|---|
+| `--skip-build` | ビルドとテストをせず、今の `dist/` をそのまま上げる |
+| `--invalidate` | 最後に `/index.html` の invalidation を作る (通常は不要) |
+
+### 本番環境
+
+| 項目 | 値 |
+|---|---|
+| URL | https://spa-json-yaml.ohashid.net |
+| AWS アカウント / プロファイル | 585768154407 / `ohashid2-admin` (MFA が必要) |
+| リージョン / スタック名 | `ap-northeast-1` / `spa-json-yaml-ohashid-net` |
+| パラメータ | AppName `spa-json-yaml`、DistributionCNAME `spa-json-yaml.ohashid.net`、ACM 証明書はほかのツールと同じ (`*.ohashid.net`、us-east-1) |
+| S3 バケット | (スタックの作成後に記入) |
+| CloudFront | (スタックの作成後に記入) |
+| DNS | `ohashid.net` のホストゾーンは別アカウント (307706663051、プロファイル `ohashid-admin`)。`spa-json-yaml.ohashid.net` の A / AAAA の ALIAS レコードを、スタックの Output `DistributionDomain` に向けて手動で作る (テンプレートの管理外) |
+
+## 広告 (Google AdSense)
+
+ほかのツールと同じ。`index.html` の `<head>` に AdSense のコード (`ca-pub-4891652781987475`) を入れ、ヘッダーの下とフッターの上に広告ユニットを置く (`src/components/AdSlot.tsx`)。
+広告ユニットはほかのツールのものを使い回す。ID はビルド時の環境変数で渡し、未設定なら広告枠を表示しない。
+
+```bash
+VITE_AD_SLOT_TOP=<広告ユニット ID> VITE_AD_SLOT_BOTTOM=<広告ユニット ID> AWS_PROFILE=ohashid2-admin STACK_NAME=spa-json-yaml-ohashid-net scripts/deploy.sh
+```
+
+## ルートサイト (ohashid.net)
+
+`ohashid.net` のトップページ (ツール一覧)、プライバシーポリシー、`ads.txt` は、別のリポジトリ `ohashid-net-root` で運用している。
+このツールの機能を変えたときは、そちらのトップページにある説明も更新する。
+
+## ドキュメント
+
+- [docs/design.md](docs/design.md) — 設計書 (JSON のパーサー、YAML の扱い、変換の規則、YAML 1.1 との違い)
