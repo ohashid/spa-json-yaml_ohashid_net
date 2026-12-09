@@ -40,6 +40,8 @@ export function langFromPath(pathname: string): Lang {
 export const lang: Lang = typeof location === 'undefined' ? 'ja' : langFromPath(location.pathname);
 export const langInfo: LangInfo = LANGS.find((l) => l.id === lang)!;
 export const locale = langInfo.locale;
+/** ohashid.net (ツール一覧) の、表示中の言語のページ。末尾は / */
+export const rootHref = `https://ohashid.net/${langInfo.path ? `${langInfo.path}/` : ''}`;
 export const t: Messages = DICTS[lang];
 
 /** その言語のページの URL (パス)。いまのクエリ・ハッシュを引き継ぐ */

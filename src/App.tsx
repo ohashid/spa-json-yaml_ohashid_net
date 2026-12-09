@@ -7,7 +7,7 @@ import { StatusBar } from './components/StatusBar';
 import { lineCol } from './lib/position';
 import { DEFAULT_OPTIONS, embeddedJson, parseInput, render, type InputMode, type OutputOptions } from './lib/process';
 import { ReadFileError, modeFromFileName, outputFileName, readTextFile } from './lib/readFile';
-import { t } from './i18n/core';
+import { rootHref, t } from './i18n/core';
 import { LangSuggest, LangSwitcher } from './i18n/LangSwitcher';
 
 /**
@@ -218,8 +218,8 @@ export default function App() {
       <footer className="app-foot">
         <span>{t.app7}</span>
         <nav className="foot-links">
-          <a href="https://ohashid.net/">{t.footTools}</a>
-          <a href="https://ohashid.net/privacy.html">{t.footPrivacy}</a>
+          <a href={rootHref}>{t.footTools}</a>
+          <a href={`${rootHref}privacy.html`}>{t.footPrivacy}</a>
         </nav>
       </footer>
     </div>
