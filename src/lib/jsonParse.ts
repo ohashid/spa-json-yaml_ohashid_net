@@ -1,4 +1,5 @@
 import { JSON_NUMBER, type JEntry, type JNode } from './jnode';
+import { t } from '../i18n/core';
 
 /**
  * JSON (RFC 8259) のパーサー。JSON.parse ではなく自前で解析するのは、次のため。
@@ -26,7 +27,7 @@ class Fail extends Error {
   }
 }
 
-const show = (c: string) => (c === '\n' ? '改行' : c === '\t' ? 'タブ' : `「${c}」`);
+const show = (c: string) => (c === '\n' ? t.jsonParse1 : c === '\t' ? t.outputPane16 : t.jsonParse2(c));
 
 export function parseJson(input: string): JsonParseResult {
   const bom = input.charCodeAt(0) === 0xfeff;
@@ -40,9 +41,9 @@ export function parseJson(input: string): JsonParseResult {
     for (;;) {
       const c = s.charCodeAt(i);
       if (c === 32 || c === 9 || c === 10 || c === 13) i++;
-      else if (c === 47 && (s[i + 1] === '/' || s[i + 1] === '*')) throw new Fail('JSON にはコメント (// や /* */) を書けません。', i);
-      else if (c === 35) throw new Fail('JSON にはコメント (#) を書けません。', i);
-      else if (c === 0xa0 || c === 0x3000 || c === 0xfeff) throw new Fail('全角スペースや特殊な空白は、JSON の空白として使えません。', i);
+      else if (c === 47 && (s[i + 1] === '/' || s[i + 1] === '*')) throw new Fail(t.jsonParse3, i);
+      else if (c === 35) throw new Fail(t.jsonParse4, i);
+      else if (c === 0xa0 || c === 0x3000 || c === 0xfeff) throw new Fail(t.jsonParse5, i);
       else return;
     }
   };
@@ -51,11 +52,11 @@ export function parseJson(input: string): JsonParseResult {
     const last = open[open.length - 1];
     if (last) {
       throw new Fail(
-        `途中で終わっています。${last.ch === '{' ? '「{」' : '「[」'}が閉じていません (この位置で開いています)。`,
+        t.jsonParse8(last.ch === '{' ? t.jsonParse6 : t.jsonParse7),
         last.pos,
       );
     }
-    throw new Fail('値がありません。', i);
+    throw new Fail(t.jsonParse9, i);
   };
 
   const parseString = (): string => {
@@ -64,7 +65,7 @@ export function parseJson(input: string): JsonParseResult {
     let out = '';
     let seg = i;
     for (;;) {
-      if (i >= s.length) throw new Fail('文字列の「"」が閉じていません (この位置で始まっています)。', start);
+      if (i >= s.length) throw new Fail(t.jsonParse10, start);
       const c = s.charCodeAt(i);
       if (c === 34) {
         out += s.slice(seg, i);
@@ -80,22 +81,22 @@ export function parseJson(input: string): JsonParseResult {
           i += 2;
         } else if (e === 'u') {
           const hex = s.slice(i + 2, i + 6);
-          if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new Fail('「\\u」のあとには 16 進数を 4 桁書きます (例: \\u3042)。', i);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new Fail(t.jsonParse11, i);
           out += String.fromCharCode(parseInt(hex, 16));
           i += 6;
         } else if (e === undefined) {
-          throw new Fail('文字列の「"」が閉じていません (この位置で始まっています)。', start);
+          throw new Fail(t.jsonParse10, start);
         } else {
-          throw new Fail(`「\\${e}」は JSON のエスケープではありません。使えるのは \\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX です。`, i);
+          throw new Fail(t.jsonParse12(e), i);
         }
         seg = i;
         continue;
       }
       if (c < 0x20) {
         if (c === 10 || c === 13) {
-          throw new Fail('文字列の中で改行しています。改行は \\n と書くか、文字列の「"」の閉じ忘れがないか確認してください。', i);
+          throw new Fail(t.jsonParse13, i);
         }
-        throw new Fail(`文字列の中に制御文字 (${c === 9 ? 'タブ' : 'U+' + c.toString(16).toUpperCase().padStart(4, '0')}) をそのまま書けません。${c === 9 ? '\\t' : '\\u' + c.toString(16).padStart(4, '0')} と書きます。`, i);
+        throw new Fail(t.jsonParse14(c === 9 ? t.outputPane16 : 'U+' + c.toString(16).toUpperCase().padStart(4, '0'), c === 9 ? '\\t' : '\\u' + c.toString(16).padStart(4, '0')), i);
       }
       i++;
     }
@@ -103,7 +104,7 @@ export function parseJson(input: string): JsonParseResult {
 
   const parseNumber = (): string => {
     const start = i;
-    if (/^-Infinity/.test(s.slice(i, i + 9))) throw new Fail('JSON では「-Infinity」を使えません。値がない場合は null を使います。', start);
+    if (/^-Infinity/.test(s.slice(i, i + 9))) throw new Fail(t.jsonParse15, start);
     const m = /^[-+0-9.eExXa-fA-F_]+/.exec(s.slice(i, i + 400));
     const raw = m ? m[0] : s[i];
     // 「-」のあとに続く 16 進数の英字などを含みすぎないよう、JSON の数値として最長の部分を探す
@@ -113,13 +114,13 @@ export function parseJson(input: string): JsonParseResult {
       i += raw.length;
       return raw;
     }
-    if (raw.startsWith('+')) throw new Fail('JSON の数値の先頭に「+」は付けられません。', start);
-    if (/^-?0[xX]/.test(raw)) throw new Fail('JSON では 16 進数を使えません。10 進数で書きます。', start);
-    if (/^-?0\d/.test(raw)) throw new Fail('JSON の数値は、先頭に 0 を付けられません (0 だけ、または 0.5 のような小数は可)。', start);
-    if (/^-?\./.test(raw)) throw new Fail('JSON の小数は、小数点の前に数字が必要です (例: 0.5)。', start);
-    if (/^-?\d+\.(?!\d)/.test(raw)) throw new Fail('JSON の小数は、小数点のあとに数字が必要です (例: 1.0)。', start + (ok.length || 0));
-    if (raw.includes('_')) throw new Fail('JSON の数値に「_」(桁区切り) は使えません。', start);
-    if (ok === '') throw new Fail('数値として読めません。', start);
+    if (raw.startsWith('+')) throw new Fail(t.jsonParse16, start);
+    if (/^-?0[xX]/.test(raw)) throw new Fail(t.jsonParse17, start);
+    if (/^-?0\d/.test(raw)) throw new Fail(t.jsonParse18, start);
+    if (/^-?\./.test(raw)) throw new Fail(t.jsonParse19, start);
+    if (/^-?\d+\.(?!\d)/.test(raw)) throw new Fail(t.jsonParse20, start + (ok.length || 0));
+    if (raw.includes('_')) throw new Fail(t.jsonParse21, start);
+    if (ok === '') throw new Fail(t.jsonParse22, start);
     // 数値のあとに英字などが続いている
     i += ok.length;
     return ok;
@@ -129,18 +130,18 @@ export function parseJson(input: string): JsonParseResult {
     if (word === 'true' || word === 'false' || word === 'null') return;
     const lower = word.toLowerCase();
     if (lower === 'true' || lower === 'false' || lower === 'null') {
-      throw new Fail(`「${word}」は使えません。true・false・null は小文字で書きます。`, start);
+      throw new Fail(t.jsonParse23(word), start);
     }
     if (word === 'NaN' || word === 'Infinity' || word === 'undefined') {
-      throw new Fail(`JSON では「${word}」を使えません。値がない場合は null を使います。`, start);
+      throw new Fail(t.jsonParse24(word), start);
     }
-    throw new Fail(`「${word}」は JSON の値ではありません。文字列なら「"」で囲みます。`, start);
+    throw new Fail(t.jsonParse25(word), start);
   };
 
   const parseValue = (depth: number): JNode => {
     ws();
     if (i >= s.length) eof();
-    if (depth > MAX_DEPTH) throw new Fail(`入れ子が深すぎます (${MAX_DEPTH} 段まで)。`, i);
+    if (depth > MAX_DEPTH) throw new Fail(t.jsonParse26(MAX_DEPTH), i);
     const start = i;
     const c = s[i];
     if (c === '{') {
@@ -158,18 +159,18 @@ export function parseJson(input: string): JsonParseResult {
         ws();
         if (i >= s.length) eof();
         const kpos = i;
-        if (s[i] === '}') throw new Fail('最後の要素のあとにカンマ (,) があります。JSON では末尾にカンマを書けません。', lastComma);
-        if (s[i] === "'") throw new Fail('キーは二重引用符 (") で囲みます。単一引用符 (\') は使えません。', i);
+        if (s[i] === '}') throw new Fail(t.jsonParse27, lastComma);
+        if (s[i] === "'") throw new Fail(t.jsonParse28, i);
         if (s[i] !== '"') {
-          if (/[A-Za-z_$]/.test(s[i])) throw new Fail('キーは二重引用符 (") で囲みます (例: "name")。', i);
-          throw new Fail(`キー (二重引用符で囲んだ文字列) が必要なところに ${show(s[i])} があります。`, i);
+          if (/[A-Za-z_$]/.test(s[i])) throw new Fail(t.jsonParse29, i);
+          throw new Fail(t.jsonParse30(show(s[i])), i);
         }
         const key = parseString();
         ws();
         if (i >= s.length) eof();
         if (s[i] !== ':') {
-          if (s[i] === '=') throw new Fail('キーと値の間は「:」で区切ります。「=」は使えません。', i);
-          throw new Fail(`キーのあとに「:」が必要なところに ${show(s[i])} があります。`, i);
+          if (s[i] === '=') throw new Fail(t.jsonParse31, i);
+          throw new Fail(t.jsonParse32(show(s[i])), i);
         }
         i++;
         const value = parseValue(depth + 1);
@@ -189,9 +190,9 @@ export function parseJson(input: string): JsonParseResult {
           open.pop();
           return { t: 'obj', entries, pos: start };
         }
-        if (s[i] === '"') throw new Fail('カンマ (,) が抜けています。要素と要素の間には「,」が必要です。', i);
-        if (s[i] === ']') throw new Fail('「{」で始めたオブジェクトを「]」で閉じています。「}」で閉じます。', i);
-        throw new Fail(`「,」か「}」が必要なところに ${show(s[i])} があります。`, i);
+        if (s[i] === '"') throw new Fail(t.jsonParse33, i);
+        if (s[i] === ']') throw new Fail(t.jsonParse34, i);
+        throw new Fail(t.jsonParse35(show(s[i])), i);
       }
     }
     if (c === '[') {
@@ -206,8 +207,8 @@ export function parseJson(input: string): JsonParseResult {
       }
       for (;;) {
         ws();
-        if (s[i] === ']') throw new Fail('最後の要素のあとにカンマ (,) があります。JSON では末尾にカンマを書けません。', lastComma);
-        if (s[i] === ',') throw new Fail('値がないままカンマ (,) が続いています。', i);
+        if (s[i] === ']') throw new Fail(t.jsonParse27, lastComma);
+        if (s[i] === ',') throw new Fail(t.jsonParse36, i);
         items.push(parseValue(depth + 1));
         ws();
         if (i >= s.length) eof();
@@ -221,15 +222,15 @@ export function parseJson(input: string): JsonParseResult {
           open.pop();
           return { t: 'arr', items, pos: start };
         }
-        if (s[i] === '}') throw new Fail('「[」で始めた配列を「}」で閉じています。「]」で閉じます。', i);
-        throw new Fail(`カンマ (,) が抜けているか、「,」か「]」が必要なところに ${show(s[i])} があります。`, i);
+        if (s[i] === '}') throw new Fail(t.jsonParse37, i);
+        throw new Fail(t.jsonParse38(show(s[i])), i);
       }
     }
     if (c === '"') return { t: 'str', v: parseString(), pos: start };
-    if (c === "'") throw new Fail('文字列は二重引用符 (") で囲みます。単一引用符 (\') は使えません。', i);
+    if (c === "'") throw new Fail(t.jsonParse39, i);
     if (c === '-' || c === '+' || c === '.' || (c >= '0' && c <= '9')) {
       const raw = parseNumber();
-      if (!JSON_NUMBER.test(raw)) throw new Fail('数値として読めません。', start);
+      if (!JSON_NUMBER.test(raw)) throw new Fail(t.jsonParse22, start);
       return { t: 'num', raw, pos: start };
     }
     if (/[A-Za-z_$]/.test(c)) {
@@ -239,31 +240,31 @@ export function parseJson(input: string): JsonParseResult {
       if (m[0] === 'null') return { t: 'null', pos: start };
       return { t: 'bool', v: m[0] === 'true', pos: start };
     }
-    if (c === '}' || c === ']') throw new Fail(`値が必要なところに ${show(c)} があります。`, i);
-    if (c === ',') throw new Fail('値がないままカンマ (,) があります。', i);
-    throw new Fail(`値が必要なところに ${show(c)} があります。`, i);
+    if (c === '}' || c === ']') throw new Fail(t.jsonParse40(show(c)), i);
+    if (c === ',') throw new Fail(t.jsonParse41, i);
+    throw new Fail(t.jsonParse40(show(c)), i);
   };
 
   let lastComma = -1;
   try {
     ws();
-    if (i >= s.length) return { ok: false, error: { message: '入力が空です。', pos: 0 } };
+    if (i >= s.length) return { ok: false, error: { message: t.jsonParse42, pos: 0 } };
     const value = parseValue(0);
     ws();
     if (i < s.length) {
       const c = s[i];
       const msg =
         c === '{' || c === '[' || c === '"'
-          ? '1 つ目の値のあとに、さらに値が続いています。JSON のテキストには値を 1 つだけ書けます (複数なら配列にします)。'
+          ? t.jsonParse43
           : c === ',' && open.length === 0
-            ? '値のあとに余分なカンマ (,) があります。'
-            : `値のあとに余分な文字 ${show(c)} があります。`;
+            ? t.jsonParse44
+            : t.jsonParse45(show(c));
       return { ok: false, error: { message: msg, pos: i } };
     }
     return { ok: true, value, duplicates, bom };
   } catch (e) {
     if (e instanceof Fail) return { ok: false, error: { message: e.message, pos: e.pos } };
-    if (e instanceof RangeError) return { ok: false, error: { message: '入れ子が深すぎるため、解析できません。', pos: 0 } };
+    if (e instanceof RangeError) return { ok: false, error: { message: t.jsonParse46, pos: 0 } };
     throw e;
   }
 }

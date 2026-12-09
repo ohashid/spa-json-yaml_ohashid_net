@@ -2,6 +2,7 @@ import type { Document } from 'yaml';
 import { isUnsafeInteger, toJsonText, type JNode, type JsonIndent } from './jnode';
 import { parseJson, type DuplicateKey } from './jsonParse';
 import { docHasComments, formatYaml, jnodeToYaml, parseYaml, yamlToJNode, type At, type Note } from './yamlConvert';
+import { t } from '../i18n/core';
 
 export type { At, Note };
 export type Format = 'json' | 'yaml';
@@ -51,7 +52,7 @@ export type Parsed =
 function duplicateNote(d: DuplicateKey[]): Note {
   return {
     level: 'warn',
-    text: '同じオブジェクトの中で、キーが重複しています。多くの実装 (JSON.parse など) では、あとに書いた値が使われます。YAML への変換でも、あとの値を使います。',
+    text: t.process1,
     at: d.slice(0, MAX_LIST).map((x) => ({ pos: x.pos, label: JSON.stringify(x.key) })),
   };
 }
@@ -76,7 +77,7 @@ export function parseInput(text: string, mode: InputMode): Parsed {
       return { status: 'error', format, detected, error: r.error, readableAsYaml };
     }
     const notes: Note[] = [];
-    if (r.bom) notes.push({ level: 'info', text: '先頭の BOM (U+FEFF) は、出力には含めません。' });
+    if (r.bom) notes.push({ level: 'info', text: t.process2 });
     if (r.duplicates.length > 0) notes.push(duplicateNote(r.duplicates));
     return { status: 'ok', format, detected, value: r.value, notes };
   }
@@ -87,7 +88,7 @@ export function parseInput(text: string, mode: InputMode): Parsed {
     return { status: 'error', format, detected, error: { ...r.error, pos: r.error.pos + shift }, readableAsYaml: false };
   }
   const notes = r.notes.map((n) => shiftNote(n, shift));
-  if (shift) notes.unshift({ level: 'info', text: '先頭の BOM (U+FEFF) は、出力には含めません。' });
+  if (shift) notes.unshift({ level: 'info', text: t.process2 });
   return { status: 'ok', format, detected, docs: r.docs, notes, shift };
 }
 
@@ -115,7 +116,7 @@ function unsafeIntegers(value: JNode): At[] {
 function unsafeNote(at: At[]): Note {
   return {
     level: 'info',
-    text: '2^53 (約 9007 兆) を超える整数があります。このツールは桁をそのまま出力しますが、JavaScript など、数値を倍精度浮動小数点数で扱う実装で読み込むと、下の桁が変わることがあります。',
+    text: t.process3,
     at,
   };
 }
@@ -137,8 +138,8 @@ export function render(p: Extract<Parsed, { status: 'ok' }>, o: OutputOptions): 
 
   if (o.format === 'yaml') {
     const notes: Note[] = [];
-    if (o.oneLine && docHasComments(p.docs)) notes.push({ level: 'info', text: 'コメントは 1 行には書けないため、1 行の表示では出力しません。' });
-    if (o.oneLine && p.docs.length > 1) notes.push({ level: 'info', text: `ドキュメントが ${p.docs.length} 個あるため、ドキュメントごとに 1 行にし、--- で区切っています。` });
+    if (o.oneLine && docHasComments(p.docs)) notes.push({ level: 'info', text: t.process4 });
+    if (o.oneLine && p.docs.length > 1) notes.push({ level: 'info', text: t.process5(p.docs.length) });
     return { ok: true, text: formatYaml(p.docs, { indent: o.yamlIndent, sortKeys: o.sortKeys, block: o.block, oneLine: o.oneLine }).replace(/\n$/, ''), notes };
   }
   const r = yamlToJNode(p.docs);
@@ -152,22 +153,22 @@ export function render(p: Extract<Parsed, { status: 'ok' }>, o: OutputOptions): 
 /** 状態の表示用: 値の概要 */
 export function describe(p: Extract<Parsed, { status: 'ok' }>): string {
   const kind = (n: JNode | null): string => {
-    if (!n) return '値なし';
+    if (!n) return t.process6;
     switch (n.t) {
       case 'obj':
-        return `オブジェクト (キー ${n.entries.length} 個)`;
+        return t.process7(n.entries.length);
       case 'arr':
-        return `配列 (要素 ${n.items.length} 個)`;
+        return t.process8(n.items.length);
       case 'str':
-        return '文字列';
+        return t.process9;
       case 'num':
-        return '数値';
+        return t.process10;
       case 'bool':
-        return '真偽値';
+        return t.process11;
       case 'null':
         return 'null';
     }
   };
   if (p.format === 'json') return kind(p.value);
-  return p.docs.length === 1 ? 'ドキュメント 1 個' : `ドキュメント ${p.docs.length} 個`;
+  return p.docs.length === 1 ? t.process12 : t.process13(p.docs.length);
 }

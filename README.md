@@ -61,6 +61,21 @@ AWS_PROFILE=ohashid2-admin AWS_REGION=ap-northeast-1 STACK_NAME=spa-json-yaml-oh
 | CloudFront | `E2STCMNZ1P4IJJ` (`d3p0hjcrz1ahjx.cloudfront.net`) |
 | DNS | `ohashid.net` のホストゾーンは別アカウント (307706663051、プロファイル `ohashid-admin`)。`spa-json-yaml.ohashid.net` の A / AAAA の ALIAS レコードを、スタックの Output `DistributionDomain` に向けて手動で作成した (2026-12-06、テンプレートの管理外) |
 
+## 多言語 (日本語・英語・簡体字中国語・繁体字中国語)
+
+ohashid.net の全ツールで同じ仕組みを使う。共通のファイルは `src/i18n/core.ts`・`LangSwitcher.tsx`・`html.ts`・`dicts.ts`。
+
+| 項目 | 内容 |
+|---|---|
+| URL | 日本語 `/`、英語 `/en/`、簡体字 `/zh-hans/`、繁体字 `/zh-hant/` |
+| 辞書 | `src/i18n/ja.ts` が基準。`en.ts`・`zh-Hans.ts`・`zh-Hant.ts` は同じキーをすべて持つ (足りないと型のエラー) |
+| 使い方 | 画面でも処理 (lib) でも `import { t } from '../i18n/core'` して `t.key` や `t.key(引数)` と書く。言語はページを読み込むときに決まり、途中で変わらない |
+| 切り替え | ヘッダーの右のリンク。選んだ言語は localStorage (`ohashid.lang`) に保存し、次に `/` を開いたときはその言語のページへ移る |
+| 勧める帯 | 日本語のページを、日本語以外の設定のブラウザーで初めて開くと、その言語のページへのリンクを出す (自動では移らない) |
+| ビルド | `src/i18n/html.ts` (Vite のプラグイン) が `dist/en/index.html` などを作り、title・description・`lang`・canonical・hreflang を入れる |
+| CloudFront | `/en/` を `/en/index.html` に書き換える CloudFront Function (`1-s3-spa.yml` の `IndexRewriteFunction`)。`/en` は `/en/` へ転送 |
+| テスト | テストはブラウザーの外で動くので日本語になる。`src/i18n/dicts.test.ts` で全言語のキーをそろえて確かめる |
+
 ## 広告 (Google AdSense)
 
 ほかのツールと同じ。`index.html` の `<head>` に AdSense のコード (`ca-pub-4891652781987475`) を入れ、ヘッダーの下とフッターの上に広告ユニットを置く (`src/components/AdSlot.tsx`)。

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../i18n/core';
 
 export type UiNote = { level: 'info' | 'warn' | 'error'; text: ReactNode };
 
@@ -17,7 +18,7 @@ function InfoIcon() {
 }
 
 const ICON: Record<UiNote['level'], ReactNode> = { info: <InfoIcon />, warn: '⚠', error: '✖' };
-const LABEL: Record<UiNote['level'], string> = { info: '情報', warn: '注意', error: 'エラー' };
+const LABEL: Record<UiNote['level'], string> = { info: t.noteInfo, warn: t.noteWarn, error: t.noteError };
 
 export function Notes({ notes }: { notes: UiNote[] }) {
   if (notes.length === 0) return null;

@@ -14,6 +14,7 @@ import {
 } from 'yaml';
 import { JSON_NUMBER, dedupEntries, isUnsafeInteger, sortedEntries, type JEntry, type JNode } from './jnode';
 import { needsQuoteFor11, yaml11ReadsNumberAs, yaml11ReadsStringAs } from './yaml11';
+import { t } from '../i18n/core';
 
 /** 注記の対象の位置。label は値など (等幅で表示)、desc はその説明 */
 export type At = { pos: number; label?: string; desc?: string };
@@ -51,27 +52,27 @@ const PARSE_OPTIONS = { customTags, merge: true, uniqueKeys: true, prettyErrors:
 /* ------------------------------------------------------------------ */
 
 const ERROR_JA: Record<string, string> = {
-  DUPLICATE_KEY: 'キーが重複しています。YAML では、1 つのマッピングに同じキーを書けません。',
-  BAD_INDENT: 'インデントが正しくありません。同じ階層の行は、先頭の空白の数をそろえます。',
-  TAB_AS_INDENT: 'インデントにタブを使っています。YAML のインデントには空白 (スペース) を使います。',
-  BLOCK_AS_IMPLICIT_KEY: 'キーの書き方が正しくありません。インデントがそろっているか、「キー: 値」の「:」のあとに空白があるか確認してください。',
-  MULTILINE_IMPLICIT_KEY: 'キーの書き方が正しくありません。インデントがそろっているか、「キー: 値」の「:」のあとに空白があるか確認してください。',
-  MISSING_CHAR: '閉じ括弧・閉じ引用符などが足りません。',
-  UNEXPECTED_TOKEN: 'この位置に書けない文字があります。',
-  BAD_SCALAR_START: 'この文字では値を始められません (「@」「`」で始まる値などは、引用符で囲みます)。',
-  BAD_DQ_ESCAPE: '二重引用符の文字列の中のエスケープ (\\) が正しくありません。',
-  BAD_ALIAS: 'アンカー (&名前) またはエイリアス (*名前) の書き方が正しくありません。',
-  ALIAS_PROPS: 'エイリアス (*名前) には、アンカーやタグを付けられません。',
-  BAD_PROP_ORDER: 'アンカー・タグの書き方が正しくありません。',
-  MULTIPLE_ANCHORS: '1 つの値に、アンカー (&名前) を 2 つ以上付けられません。',
-  MULTIPLE_TAGS: '1 つの値に、タグを 2 つ以上付けられません。',
-  BLOCK_IN_FLOW: 'フロー形式 ({ } や [ ]) の中に、ブロック形式の値は書けません。',
-  KEY_OVER_1024_CHARS: '1024 文字を超えるキーは、この書き方ではキーにできません。',
-  BAD_DIRECTIVE: 'ディレクティブ (% で始まる行) が正しくありません。',
-  BAD_COLLECTION_TYPE: 'マッピング・シーケンスの種類と、タグが合っていません。',
-  RESOURCE_EXHAUSTION: 'エイリアスの展開などで、値が多くなりすぎました。',
-  MULTIPLE_DOCS: 'ドキュメントの区切りが正しくありません。',
-  NON_STRING_KEY: '文字列以外のキーがあります。',
+  DUPLICATE_KEY: t.yamlConvert1,
+  BAD_INDENT: t.yamlConvert2,
+  TAB_AS_INDENT: t.yamlConvert3,
+  BLOCK_AS_IMPLICIT_KEY: t.yamlConvert4,
+  MULTILINE_IMPLICIT_KEY: t.yamlConvert4,
+  MISSING_CHAR: t.yamlConvert5,
+  UNEXPECTED_TOKEN: t.yamlConvert6,
+  BAD_SCALAR_START: t.yamlConvert7,
+  BAD_DQ_ESCAPE: t.yamlConvert8,
+  BAD_ALIAS: t.yamlConvert9,
+  ALIAS_PROPS: t.yamlConvert10,
+  BAD_PROP_ORDER: t.yamlConvert11,
+  MULTIPLE_ANCHORS: t.yamlConvert12,
+  MULTIPLE_TAGS: t.yamlConvert13,
+  BLOCK_IN_FLOW: t.yamlConvert14,
+  KEY_OVER_1024_CHARS: t.yamlConvert15,
+  BAD_DIRECTIVE: t.yamlConvert16,
+  BAD_COLLECTION_TYPE: t.yamlConvert17,
+  RESOURCE_EXHAUSTION: t.yamlConvert18,
+  MULTIPLE_DOCS: t.yamlConvert19,
+  NON_STRING_KEY: t.yamlConvert20,
 };
 
 export type YamlError = { message: string; detail: string; pos: number };
@@ -124,13 +125,13 @@ export function parseYaml(text: string): YamlParsed {
   try {
     docs = parseAllDocuments(text, PARSE_OPTIONS) as unknown as Document.Parsed[];
   } catch (e) {
-    return { ok: false, error: { message: 'YAML として解釈できません。', detail: String(e), pos: 0 } };
+    return { ok: false, error: { message: t.yamlConvert21, detail: String(e), pos: 0 } };
   }
   if (!Array.isArray(docs)) docs = [];
   for (const d of docs) {
     const e = d.errors[0];
     if (e) {
-      return { ok: false, error: { message: ERROR_JA[e.code] ?? 'YAML として解釈できません。', detail: e.message, pos: e.pos[0] } };
+      return { ok: false, error: { message: ERROR_JA[e.code] ?? t.yamlConvert21, detail: e.message, pos: e.pos[0] } };
     }
   }
 
@@ -144,7 +145,7 @@ export function parseYaml(text: string): YamlParsed {
     }
   }
   if (otherWarnings.length > 0) {
-    notes.push({ level: 'warn', text: 'YAML の解析で警告が出ました (英語のメッセージ)。', at: otherWarnings.slice(0, MAX_LIST) });
+    notes.push({ level: 'warn', text: t.yamlConvert22, at: otherWarnings.slice(0, MAX_LIST) });
   }
 
   // YAML 1.1 との違い
@@ -161,8 +162,8 @@ export function parseYaml(text: string): YamlParsed {
               ? yaml11ReadsNumberAs(src)
               : null;
         if (as) {
-          const now = typeof node.value === 'string' ? '文字列' : `10 進数の ${String(node.value)}`;
-          diff11.push({ pos: posOf(node), label: src, desc: `このツール (YAML 1.2): ${now} / YAML 1.1: ${as}` });
+          const now = typeof node.value === 'string' ? t.process9 : t.yamlConvert23(String(node.value));
+          diff11.push({ pos: posOf(node), label: src, desc: t.yamlConvert24(now, as) });
         }
       },
     });
@@ -170,7 +171,7 @@ export function parseYaml(text: string): YamlParsed {
   if (diff11.length > 0) {
     notes.push({
       level: 'warn',
-      text: '引用符のない次の値は、YAML 1.1 の読み込み側 (PyYAML・Ansible・古い Ruby など) では意味が変わります。文字列として扱いたい値は、引用符で囲むと確実です。',
+      text: t.yamlConvert25,
       at: diff11,
     });
   }
@@ -222,7 +223,7 @@ function scalarToJ(node: Scalar, ctx: Ctx): JNode {
     } else if (typeof v === 'bigint') {
       raw = v.toString();
     } else if (!Number.isFinite(v)) {
-      throw new ConvertError(`「${src}」(${Number.isNaN(v) ? '非数' : '無限大'}) は、JSON では表せません。`, pos);
+      throw new ConvertError(t.yamlConvert28(src, Number.isNaN(v) ? t.yamlConvert26 : t.yamlConvert27), pos);
     } else if (/^[-+]?\d+$/.test(src)) {
       raw = BigInt(src).toString(); // 0755 → 755、+12 → 12 (桁を落とさない)
     } else {
@@ -238,11 +239,11 @@ function scalarToJ(node: Scalar, ctx: Ctx): JNode {
 function keyToString(key: unknown, ctx: Ctx, depth: number): string {
   if (isAlias(key)) {
     const target = key.resolve(ctx.doc);
-    if (!target) throw new ConvertError(`エイリアス *${key.source} に対応するアンカーがありません。`, posOf(key));
+    if (!target) throw new ConvertError(t.yamlConvert29(key.source), posOf(key));
     return keyToString(target, ctx, depth);
   }
   if (key === null || key === undefined) {
-    ctx.nonStringKeys.push({ pos: -1, label: '(空のキー) → "null"' });
+    ctx.nonStringKeys.push({ pos: -1, label: t.yamlConvert30 });
     return 'null';
   }
   if (isScalar(key)) {
@@ -257,21 +258,21 @@ function keyToString(key: unknown, ctx: Ctx, depth: number): string {
     ctx.nonStringKeys.push({ pos: posOf(key), label: `${key.source ?? s} → "${s}"` });
     return s;
   }
-  throw new ConvertError('キーにマッピングやシーケンスを使っています。JSON のキーは文字列だけなので、変換できません。', posOf(key));
+  throw new ConvertError(t.yamlConvert31, posOf(key));
 }
 
 function toJ(node: unknown, ctx: Ctx, depth: number): JNode {
   if (++ctx.count > MAX_NODES) {
-    throw new ConvertError(`値の数が ${MAX_NODES.toLocaleString()} を超えました (エイリアスの展開で増えすぎた可能性があります)。`, posOf(node));
+    throw new ConvertError(t.yamlConvert32(MAX_NODES.toLocaleString()), posOf(node));
   }
-  if (depth > 1000) throw new ConvertError('入れ子が深すぎます (1000 段まで)。', posOf(node));
+  if (depth > 1000) throw new ConvertError(t.yamlConvert33, posOf(node));
   if (node === null || node === undefined) return { t: 'null', pos: -1 };
 
   if (isAlias(node)) {
     ctx.aliases++;
     const target = node.resolve(ctx.doc);
-    if (!target) throw new ConvertError(`エイリアス *${node.source} に対応するアンカー (&${node.source}) がありません。`, posOf(node));
-    if (ctx.stack.has(target)) throw new ConvertError(`エイリアス *${node.source} が、自分を含む値を参照しています (循環参照)。JSON では表せません。`, posOf(node));
+    if (!target) throw new ConvertError(t.yamlConvert34(node.source), posOf(node));
+    if (ctx.stack.has(target)) throw new ConvertError(t.yamlConvert35(node.source), posOf(node));
     return toJ(target, ctx, depth + 1);
   }
 
@@ -317,7 +318,7 @@ function untagged(node: unknown, ctx: Ctx, depth: number): JNode {
         const sources = isSeq(pair.value) ? pair.value.items : [pair.value];
         for (const src of sources) {
           const sub = toJ(src, ctx, depth + 1);
-          if (sub.t !== 'obj') throw new ConvertError('マージキー (<<) の値は、マッピングか、マッピングの並び (エイリアス) にします。', posOf(src));
+          if (sub.t !== 'obj') throw new ConvertError(t.yamlConvert36, posOf(src));
           for (const e of sub.entries) if (!out.has(e.key)) out.set(e.key, e);
         }
         continue;
@@ -361,38 +362,38 @@ export function yamlToJNode(docs: Document.Parsed[]): YamlToJsonResult {
     }
   } catch (e) {
     if (e instanceof ConvertError) return { ok: false, error: { message: e.message, pos: e.pos } };
-    if (e instanceof RangeError) return { ok: false, error: { message: '入れ子が深すぎるため、変換できません。', pos: -1 } };
+    if (e instanceof RangeError) return { ok: false, error: { message: t.yamlConvert37, pos: -1 } };
     throw e;
   }
 
   let value: JNode;
   if (values.length === 0) {
     value = { t: 'null', pos: -1 };
-    notes.push({ level: 'info', text: '値のない YAML (コメントだけなど) なので、null にしました。' });
+    notes.push({ level: 'info', text: t.yamlConvert38 });
   } else if (values.length === 1) {
     value = values[0];
   } else {
     value = { t: 'arr', items: values, pos: -1 };
-    notes.push({ level: 'info', text: `YAML のドキュメントが ${values.length} 個 (--- で区切られている) あるため、各ドキュメントを要素とする配列にしました。` });
+    notes.push({ level: 'info', text: t.yamlConvert39(values.length) });
   }
   if (all.cfn.length > 0) {
-    notes.push({ level: 'info', text: 'CloudFormation の短縮形のタグ (!Ref など) を、JSON の形式 (Ref・Fn::GetAtt など) に変換しました。', at: all.cfn.slice(0, MAX_LIST) });
+    notes.push({ level: 'info', text: t.yamlConvert40, at: all.cfn.slice(0, MAX_LIST) });
   }
   if (all.aliases > 0 || all.merges > 0) {
     notes.push({
       level: 'info',
-      text: `アンカーとエイリアス (&名前・*名前)${all.merges > 0 ? '、マージキー (<<)' : ''} は、JSON にはないため、参照先の値を展開しました。`,
+      text: t.yamlConvert42(all.merges > 0 ? t.yamlConvert41 : ''),
     });
   }
-  if (comments) notes.push({ level: 'info', text: 'JSON にはコメントがないため、YAML のコメント (#) は出力に含まれません。' });
+  if (comments) notes.push({ level: 'info', text: t.yamlConvert43 });
   if (all.unknownTags.length > 0) {
-    notes.push({ level: 'warn', text: '次のタグは JSON で表せないため、タグを外して値だけを出力しました。', at: all.unknownTags.slice(0, MAX_LIST) });
+    notes.push({ level: 'warn', text: t.yamlConvert44, at: all.unknownTags.slice(0, MAX_LIST) });
   }
   if (all.nonStringKeys.length > 0) {
-    notes.push({ level: 'warn', text: 'JSON のキーは文字列だけなので、文字列以外のキーを文字列にしました。', at: all.nonStringKeys.slice(0, MAX_LIST) });
+    notes.push({ level: 'warn', text: t.yamlConvert45, at: all.nonStringKeys.slice(0, MAX_LIST) });
   }
   if (all.rewritten.length > 0) {
-    notes.push({ level: 'info', text: 'JSON の数値の書き方に合わせて、次の数値を書き直しました。', at: all.rewritten.slice(0, MAX_LIST) });
+    notes.push({ level: 'info', text: t.yamlConvert46, at: all.rewritten.slice(0, MAX_LIST) });
   }
   return { ok: true, value, notes };
 }

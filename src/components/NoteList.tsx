@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import type { Note } from '../lib/process';
 import { lineCol } from '../lib/position';
 import { Notes, type UiNote } from './Notes';
+import { t } from '../i18n/core';
 
 /** 入力の位置へ移動するリンク */
 export function JumpLink({ text, pos, onJump, children }: { text: string; pos: number; onJump: (pos: number) => void; children?: ReactNode }) {
   const { line } = lineCol(text, pos);
   return (
-    <button type="button" className="link-btn" onClick={() => onJump(pos)} title="入力のこの位置へ移動">
-      {children ?? `行 ${line}`}
+    <button type="button" className="link-btn" onClick={() => onJump(pos)} title={t.noteList1}>
+      {children ?? t.noteList2(line)}
     </button>
   );
 }

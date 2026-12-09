@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { t } from '../i18n/core';
 
 export const ADSENSE_CLIENT = 'ca-pub-4891652781987475';
 
@@ -24,8 +25,8 @@ export function AdSlot({ slot, position }: { slot: string | undefined; position:
 
   if (!slot) return null;
   return (
-    <aside className={`ad ad-${position}`} aria-label="広告">
-      <span className="ad-label">広告</span>
+    <aside className={`ad ad-${position}`} aria-label={t.ad}>
+      <span className="ad-label">{t.ad}</span>
       <ins
         className="adsbygoogle"
         style={{ display: 'block' }}

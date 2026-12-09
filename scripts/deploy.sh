@@ -50,14 +50,22 @@ aws s3 sync dist/assets "s3://${BUCKET}/assets" --region "$REGION" \
 
 # 2. その他の静的ファイル (index.html とアセット以外)
 aws s3 sync dist "s3://${BUCKET}" --region "$REGION" \
-  --exclude "assets/*" --exclude "index.html" \
+  --exclude "assets/*" --exclude "index.html" --exclude "*/index.html" \
   --cache-control "public,max-age=3600"
 
-# 3. index.html を最後に上げる
+# 3. 言語別の index.html (/en/index.html など)。日本語の index.html と同じく no-cache
+for f in dist/*/index.html; do
+  [ -f "$f" ] || continue
+  key="${f#dist/}"
+  aws s3 cp "$f" "s3://${BUCKET}/${key}" --region "$REGION" \
+    --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+done
+
+# 4. index.html を最後に上げる
 aws s3 cp dist/index.html "s3://${BUCKET}/index.html" --region "$REGION" \
   --cache-control "no-cache" --content-type "text/html; charset=utf-8"
 
-# 4. 即時に反映したい場合のみ
+# 5. 即時に反映したい場合のみ
 if [ "$INVALIDATE" = true ]; then
   aws cloudfront create-invalidation --distribution-id "${DIST_ID}" --paths "/index.html"
 fi

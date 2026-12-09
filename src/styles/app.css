@@ -357,3 +357,58 @@ textarea.output {
   font-weight: 700;
   color: var(--accent);
 }
+
+/* ---- 言語の切り替え (全ツール共通) ---- */
+.lang-switch {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  font-size: 12px;
+  align-self: center;
+}
+.lang-switch a,
+.lang-switch span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.lang-switch a {
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.lang-switch a:hover {
+  border-color: var(--border);
+  color: var(--accent);
+}
+.lang-switch .on {
+  border-color: var(--border);
+  background: var(--bg-subtle);
+  font-weight: 700;
+}
+.app-head .tagline {
+  flex-basis: 100%;
+}
+.lang-suggest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--info-border);
+  border-radius: 8px;
+  background: var(--info-bg);
+  font-size: 13px;
+}
+.lang-suggest a {
+  font-weight: 700;
+}
+.lang-suggest button {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--fg-muted);
+}

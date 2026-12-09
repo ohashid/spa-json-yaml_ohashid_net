@@ -2,6 +2,7 @@ import type { Parsed, Rendered } from '../lib/process';
 import { describe as describeValue } from '../lib/process';
 import { lineAt, lineCol } from '../lib/position';
 import { JumpLink } from './NoteList';
+import { t } from '../i18n/core';
 
 const NAME = { json: 'JSON', yaml: 'YAML' } as const;
 
@@ -15,7 +16,7 @@ function Snippet({ text, pos }: { text: string; pos: number }) {
   const shown = (from > 0 ? '…' : '') + content.slice(from, from + 120) + (content.length > from + 120 ? '…' : '');
   const caretCol = col - from - 1 + (from > 0 ? 1 : 0);
   return (
-    <pre className="snippet" aria-label={`行 ${line} の内容`}>
+    <pre className="snippet" aria-label={t.statusBar1(line)}>
       {`${no} | ${shown}\n${' '.repeat(no.length)} | ${' '.repeat(Math.max(0, caretCol))}^`}
     </pre>
   );
@@ -37,7 +38,7 @@ export function StatusBar({
   onReadAsYaml: () => void;
 }) {
   if (parsed.status === 'empty') {
-    return <p className="status status-empty">JSON か YAML を入力するか、ファイルを開いてください (ファイルは入力欄にドラッグ & ドロップもできます)。</p>;
+    return <p className="status status-empty">{t.statusBar2}</p>;
   }
   const fmt = NAME[parsed.format];
   if (parsed.status === 'error') {
@@ -45,23 +46,16 @@ export function StatusBar({
     return (
       <div className="status status-ng" role="alert">
         <div className="status-head">
-          <span className="status-title">✖ {fmt} として正しくありません</span>
-          <span>
-            行 {line}、列 {col}
-          </span>
-          <JumpLink text={input} pos={parsed.error.pos} onJump={onJump}>
-            この位置へ移動
-          </JumpLink>
+          <span className="status-title">{t.statusBar3(fmt)}</span>
+          <span>{t.statusBar4(line, col)}</span>
+          <JumpLink text={input} pos={parsed.error.pos} onJump={onJump}>{t.statusBar5}</JumpLink>
         </div>
         <p className="status-msg">{parsed.error.message}</p>
-        {parsed.error.detail && <p className="status-detail">詳細 (英語): {parsed.error.detail}</p>}
+        {parsed.error.detail && <p className="status-detail">{t.statusBar6}{' '}{parsed.error.detail}</p>}
         <Snippet text={input} pos={parsed.error.pos} />
         {parsed.readableAsYaml && (
-          <p className="status-msg">
-            入力の形式を自動判定して JSON として読みましたが、YAML としては読めます (YAML は JSON の書き方の一部を許します)。{' '}
-            <button type="button" onClick={onReadAsYaml}>
-              YAML として読む
-            </button>
+          <p className="status-msg">{t.statusBar7}{' '}
+            <button type="button" onClick={onReadAsYaml}>{t.statusBar8}</button>
           </p>
         )}
       </div>
@@ -72,15 +66,11 @@ export function StatusBar({
     return (
       <div className="status status-ng" role="alert">
         <div className="status-head">
-          <span className="status-title">✖ {outputName} に変換できません</span>
+          <span className="status-title">{t.statusBar9(outputName)}</span>
           {pos >= 0 && (
             <>
-              <span>
-                行 {lineCol(input, pos).line}、列 {lineCol(input, pos).col}
-              </span>
-              <JumpLink text={input} pos={pos} onJump={onJump}>
-                この位置へ移動
-              </JumpLink>
+              <span>{t.statusBar4(lineCol(input, pos).line, lineCol(input, pos).col)}</span>
+              <JumpLink text={input} pos={pos} onJump={onJump}>{t.statusBar5}</JumpLink>
             </>
           )}
         </div>
@@ -91,10 +81,10 @@ export function StatusBar({
   }
   return (
     <p className="status status-ok">
-      <span className="status-title">✔ {fmt} として正しい形式です</span>
+      <span className="status-title">{t.statusBar10(fmt)}</span>
       <span className="sub">
         {describeValue(parsed)}
-        {parsed.detected ? ' ・ 形式は自動判定' : ''}
+        {parsed.detected ? t.statusBar11 : ''}
       </span>
     </p>
   );

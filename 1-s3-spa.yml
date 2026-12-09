@@ -14,6 +14,7 @@ Description: >
 #     CloudFront はグローバルサービスで、ACM 証明書だけは、スタックのリージョンに関わらず us-east-1 で発行したものが必要。
 #   - S3 バケットは DeletionPolicy: Delete。スタックを削除する前に、バケットを (旧バージョンも含めて) 空にすること。
 #   - 存在しないパス (403 / 404) は /index.html (200) に置き換える。SPA のクライアント側ルーティング用。
+#   - / で終わる URL は、CloudFront Function で <パス>/index.html に書き換える (言語別のページ /en/・/zh-hans/・/zh-hant/ 用)。
 # ---------------------------------------------------------------------------
 
 Parameters:
@@ -184,6 +185,10 @@ Resources:
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
           OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf # CORS-S3Origin
           ResponseHeadersPolicyId: eaab4381-ed33-4a86-88ca-d9558dc6cd63 # CORS-with-preflight-and-SecurityHeadersPolicy   <<< CORS をアプリ側で実装する場合は不要
+          # 言語別のページ (/en/ など) の index.html を返すための URL の書き換え (IndexRewriteFunction)
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt IndexRewriteFunction.FunctionMetadata.FunctionARN
 #        CacheBehaviors:
 #          - PathPattern: <文字列>
 #            TargetOriginId: <オリジンID>
@@ -215,6 +220,28 @@ Resources:
           Value: !Sub "Distribution-${AppName}"
 
   # The Amazon CloudFront origin access control
+  # DefaultRootObject は / にしか効かないため、/en/ のように / で終わる URL を /en/index.html に書き換える。
+  # /en のように / のないものは /en/ へ転送する (言語のパスだけ)。
+  IndexRewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AppName}-index-rewrite"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Rewrite directory URLs to index.html (language pages)
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var r = event.request;
+          if (r.uri.endsWith('/')) {
+            r.uri += 'index.html';
+          } else if (/^\/(en|zh-hans|zh-hant)$/i.test(r.uri)) {
+            var qs = Object.keys(r.querystring).map(function (k) { return k + (r.querystring[k].value ? '=' + r.querystring[k].value : ''); }).join('&');
+            return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: r.uri.toLowerCase() + '/' + (qs ? '?' + qs : '') } } };
+          }
+          return r;
+        }
+
   CloudFrontOAC:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:

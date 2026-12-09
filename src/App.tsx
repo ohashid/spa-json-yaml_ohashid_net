@@ -7,6 +7,8 @@ import { StatusBar } from './components/StatusBar';
 import { lineCol } from './lib/position';
 import { DEFAULT_OPTIONS, embeddedJson, parseInput, render, type InputMode, type OutputOptions } from './lib/process';
 import { ReadFileError, modeFromFileName, outputFileName, readTextFile } from './lib/readFile';
+import { t } from './i18n/core';
+import { LangSuggest, LangSwitcher } from './i18n/LangSwitcher';
 
 /**
  * localStorage に保存するのは、出力の設定だけ。入力した内容は保存しない (docs/design.md)
@@ -50,7 +52,7 @@ export default function App() {
       setMode(modeFromFileName(file.name));
       setFileName(file.name);
     } catch (e) {
-      setFileError(e instanceof ReadFileError ? `${file.name}: ${e.message}` : `${file.name} を読み込めませんでした。`);
+      setFileError(e instanceof ReadFileError ? `${file.name}: ${e.message}` : t.app1(file.name));
     }
   };
   const openFileRef = useRef(openFile);
@@ -131,12 +133,11 @@ export default function App() {
 
   return (
     <div className="app">
+      <LangSuggest />
       <header className="app-head">
-        <h1>JSON / YAML 整形・変換ツール</h1>
-        <p className="tagline">
-          JSON と YAML の整形・構文チェック・相互変換をします。入力した内容はブラウザ内で処理し、サーバーへの送信や保存はしません (広告配信のため Google
-          のスクリプトを読み込みます)。
-        </p>
+        <h1>{t.app2}</h1>
+        <LangSwitcher />
+        <p className="tagline">{t.app3}</p>
       </header>
 
       <AdSlot slot={import.meta.env.VITE_AD_SLOT_TOP} position="top" />
@@ -175,11 +176,8 @@ export default function App() {
                       {
                         level: 'info',
                         text: (
-                          <>
-                            入力は、JSON をエスケープして入れた文字列のようです (ログなどでよくある形)。{' '}
-                            <button type="button" onClick={() => setInput(inner)}>
-                              中身の JSON を入力にする
-                            </button>
+                          <>{t.app4}{' '}
+                            <button type="button" onClick={() => setInput(inner)}>{t.app5}</button>
                           </>
                         ),
                       },
@@ -213,17 +211,15 @@ export default function App() {
 
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
-          <p>ここにドロップすると、ファイルを入力に読み込みます</p>
+          <p>{t.app6}</p>
         </div>
       )}
 
       <footer className="app-foot">
-        <span>
-          YAML は YAML 1.2 として解釈します。変換結果の正確さは保証しません。本番環境の設定ファイルなど重要なものは、実際に使うツールでの確認もあわせて行ってください。
-        </span>
+        <span>{t.app7}</span>
         <nav className="foot-links">
-          <a href="https://ohashid.net/">ohashid.net ツール一覧</a>
-          <a href="https://ohashid.net/privacy.html">プライバシーポリシー</a>
+          <a href="https://ohashid.net/">{t.footTools}</a>
+          <a href="https://ohashid.net/privacy.html">{t.footPrivacy}</a>
         </nav>
       </footer>
     </div>

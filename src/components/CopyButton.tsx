@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n/core';
 
 /** クリップボードにコピーするボタン。text に関数を渡すと、クリックしたときに作る。コピーしたら 1.5 秒「コピーしました」と表示する */
-export function CopyButton({ text, label = 'コピー', disabled }: { text: string | (() => string); label?: string; disabled?: boolean }) {
+export function CopyButton({ text, label = t.copyButton1, disabled }: { text: string | (() => string); label?: string; disabled?: boolean }) {
   const [state, setState] = useState<'idle' | 'done' | 'error'>('idle');
   useEffect(() => {
     if (state === 'idle') return;
@@ -20,7 +21,7 @@ export function CopyButton({ text, label = 'コピー', disabled }: { text: stri
         );
       }}
     >
-      {state === 'done' ? '✔ コピーしました' : state === 'error' ? 'コピーできません' : label}
+      {state === 'done' ? t.copyButton2 : state === 'error' ? t.copyButton3 : label}
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import type { InputMode } from './process';
+import { t } from '../i18n/core';
 
 /** 読み込めるファイルの大きさの上限 (バイト) */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -11,19 +12,19 @@ export class ReadFileError extends Error {}
  */
 export async function readTextFile(file: File): Promise<string> {
   if (file.size > MAX_FILE_BYTES) {
-    throw new ReadFileError(`ファイルが大きすぎます (${(file.size / 1024 / 1024).toFixed(1)} MB)。${MAX_FILE_BYTES / 1024 / 1024} MB までにしてください。`);
+    throw new ReadFileError(t.readFile1((file.size / 1024 / 1024).toFixed(1), MAX_FILE_BYTES / 1024 / 1024));
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
-    throw new ReadFileError('UTF-16 のファイルは読めません。UTF-8 で保存し直してください。');
+    throw new ReadFileError(t.readFile2);
   }
   if (bytes.subarray(0, 8000).includes(0)) {
-    throw new ReadFileError('テキストファイルではないようです (バイナリのファイルは読めません)。');
+    throw new ReadFileError(t.readFile3);
   }
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    throw new ReadFileError('UTF-8 として読めません。Shift_JIS などで保存されている場合は、UTF-8 で保存し直してください。');
+    throw new ReadFileError(t.readFile4);
   }
 }
 

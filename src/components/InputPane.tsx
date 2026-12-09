@@ -1,20 +1,9 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
 import type { Format, InputMode } from '../lib/process';
 import { countLines } from '../lib/position';
+import { t } from '../i18n/core';
 
-const SAMPLE = `# サンプル: Web サーバーの設定 (YAML)
-defaults: &defaults
-  port: 8080
-  timeout: 30
-  tls: on
-servers:
-  - name: web-1
-    <<: *defaults
-  - name: web-2
-    <<: *defaults
-    port: 8081
-    log_mode: 0644
-`;
+const SAMPLE = t.inputPane1;
 
 export function InputPane({
   value,
@@ -46,19 +35,15 @@ export function InputPane({
   return (
     <section className="pane" aria-labelledby="input-title">
       <div className="pane-head">
-        <h2 id="input-title">入力</h2>
-        <label className="inline">
-          形式
-          <select value={mode} onChange={(e) => onMode(e.target.value as InputMode)}>
-            <option value="auto">自動判定{mode === 'auto' ? ` (${detected === 'json' ? 'JSON' : 'YAML'})` : ''}</option>
+        <h2 id="input-title">{t.inputPane2}</h2>
+        <label className="inline">{t.inputPane3}<select value={mode} onChange={(e) => onMode(e.target.value as InputMode)}>
+            <option value="auto">{t.inputPane4}{mode === 'auto' ? ` (${detected === 'json' ? 'JSON' : 'YAML'})` : ''}</option>
             <option value="json">JSON</option>
             <option value="yaml">YAML</option>
           </select>
         </label>
         <span className="spacer" />
-        <button type="button" onClick={() => fileRef.current?.click()}>
-          ファイルを開く…
-        </button>
+        <button type="button" onClick={() => fileRef.current?.click()}>{t.inputPane5}</button>
         <input
           ref={fileRef}
           type="file"
@@ -77,9 +62,7 @@ export function InputPane({
             onMode('auto');
             onFile(null);
           }}
-        >
-          サンプル
-        </button>
+        >{t.inputPane6}</button>
         <button
           type="button"
           disabled={value === ''}
@@ -88,9 +71,7 @@ export function InputPane({
             onFile(null);
             textareaRef.current?.focus();
           }}
-        >
-          クリア
-        </button>
+        >{t.inputPane7}</button>
       </div>
         <textarea
           ref={textareaRef}
@@ -102,14 +83,14 @@ export function InputPane({
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
-          aria-label="入力 (JSON または YAML)"
-          placeholder={'ここに JSON か YAML を貼り付けます。\nファイルは、この画面のどこにドラッグ & ドロップしても読み込めます。'}
+          aria-label={t.inputPane8}
+          placeholder={t.inputPane9}
         />
       <div className="pane-foot">
-        <span>{countLines(value).toLocaleString()} 行</span>
-        <span>{value.length.toLocaleString()} 文字</span>
+        <span>{countLines(value).toLocaleString()}{' '}{t.inputPane10}</span>
+        <span>{value.length.toLocaleString()}{' '}{t.inputPane11}</span>
         <span className="spacer" />
-        <span>ファイルはドラッグ & ドロップでも読み込めます</span>
+        <span>{t.inputPane12}</span>
       </div>
       {fileError && <p className="status status-ng">{fileError}</p>}
       {children}
